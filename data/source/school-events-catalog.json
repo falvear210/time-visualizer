@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-11T15:48:50-06:00",
+ "generated": "2026-11-11T15:52:54-06:00",
  "titles": [
   {
    "title": "Senior Retreat Leadership Retreat",
@@ -1534,6 +1534,15 @@
    ]
   },
   {
+   "title": "Class of 2031 Admitted Students Math & Modern & Classical Language Placement Tests",
+   "name": "Class of 2031 Admitted Students Math & Modern & Classical Language Placement Tests",
+   "category": "admissions",
+   "dates": [
+    "20270421",
+    "20270424"
+   ]
+  },
+  {
    "title": "NHS Induction Ceremony",
    "name": "NHS Induction Ceremony",
    "category": "other",
@@ -1581,14 +1590,6 @@
    "category": "admissions",
    "dates": [
     "20270423"
-   ]
-  },
-  {
-   "title": "6th Grade Explore SLUH Event (Entire Campus)",
-   "name": "6th Grade Explore SLUH Event (Entire Campus)",
-   "category": "admissions",
-   "dates": [
-    "20270424"
    ]
   },
   {
