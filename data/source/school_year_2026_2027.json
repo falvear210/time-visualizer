@@ -2601,7 +2601,7 @@
   {
     "date": "20261120",
     "weekday": "Friday",
-    "summary": "5 Period [CDEFG]",
+    "summary": "2:35 Dismissal [CDEFG]",
     "periods": [
       {
         "label": "C",
@@ -2615,27 +2615,20 @@
       },
       {
         "label": "E",
-        "startMinutes": 690,
-        "endMinutes": 750,
-        "jrsrStartMinutes": 715,
-        "jrsrEndMinutes": 775
+        "startMinutes": 655,
+        "endMinutes": 715,
+        "jrsrStartMinutes": 680,
+        "jrsrEndMinutes": 740
       },
       {
         "label": "F",
-        "startMinutes": 780,
-        "endMinutes": 840
+        "startMinutes": 745,
+        "endMinutes": 805
       },
       {
         "label": "G",
-        "startMinutes": 845,
-        "endMinutes": 910
-      }
-    ],
-    "blocks": [
-      {
-        "name": "Activity Period",
-        "startMinutes": 635,
-        "endMinutes": 685
+        "startMinutes": 810,
+        "endMinutes": 875
       }
     ]
   },

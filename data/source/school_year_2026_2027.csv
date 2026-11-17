@@ -69,7 +69,7 @@ date,weekday,summary,A_start,A_end,B_start,B_end,C_start,C_end,D_start,D_end,E_s
 2026-11-17,Tuesday,4 Period [DEFG],,,,,,,08:25,09:30,11:30,12:30,13:00,14:00,14:05,15:10,,E,11:55,12:55,,Advisory Period 09:35-10:35; Studium 10:35-11:25
 2026-11-18,Wednesday,5 Period [ABCDE],08:25,09:30,09:35,10:35,11:30,12:30,13:00,14:00,14:05,15:10,,,,,,C,11:55,12:55,,Activity Period 10:35-11:25
 2026-11-19,Thursday,Assembly Schedule-Voices of SLUH [FGAB],13:00,14:00,14:05,15:10,,,,,,,08:25,09:30,11:30,12:30,,G,11:55,12:55,,Assembly & Advisory 09:35-11:25
-2026-11-20,Friday,5 Period [CDEFG],,,,,08:25,09:30,09:35,10:35,11:30,12:30,13:00,14:00,14:05,15:10,,E,11:55,12:55,,Activity Period 10:35-11:25
+2026-11-20,Friday,2:35 Dismissal [CDEFG],,,,,08:25,09:30,09:35,10:35,10:55,11:55,12:25,13:25,13:30,14:35,,E,11:20,12:20,,
 2026-11-23,Monday,5 Period [ABCDE],08:25,09:30,09:35,10:35,11:30,12:30,13:00,14:00,14:05,15:10,,,,,,C,11:55,12:55,,Activity Period 10:35-11:25
 2026-11-24,Tuesday,4 Period [FGAB],13:00,14:00,14:05,15:10,,,,,,,08:25,09:30,11:30,12:30,,G,11:55,12:55,,Advisory Period 09:35-10:35; Studium 10:35-11:25
 2026-11-25,Wednesday,No School-Thanksgiving Break,,,,,,,,,,,,,,,,,,,,
