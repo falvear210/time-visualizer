@@ -136,6 +136,10 @@ location = /mcl/  { expires -1; add_header Cache-Control "no-cache, must-revalid
 location = /ilab/ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 location = /      { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 
+# data.js (the bell schedule) changes with every schedule edit: re-check it on
+# every load (a cheap 304 when unchanged) instead of WordOps' 1-year .js cache.
+location = /data.js { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
+
 # version.txt is polled by every display to spot a new deploy. Skip nginx's
 # open_file_cache (120s server-wide) so a deploy is seen on the next poll.
 location = /version.txt { open_file_cache off; expires -1; add_header Cache-Control "no-store"; }
