@@ -81,8 +81,10 @@
 <!-- confetti is drawn here when a class ends (see ilab.js) -->
 <canvas class="il-confetti" id="il-confetti"></canvas>
 
-<!-- data.js is served with a 1-year cache lifetime, so bump this ?v= whenever
-     the schedule data changes, or a kiosk can keep running on the old copy -->
+<!-- data.js is served "no-cache" (server/nginx-office-folders.conf): the browser
+     re-checks it on every load, so schedule edits show up with no ?v= bump.
+     The ?v= only had to change once, to evict copies cached under the old
+     1-year rule. -->
 <script src="../data.js?v=3"></script>
 <script src="ilab.js?v=6"></script>
 <script>
