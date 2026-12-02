@@ -298,7 +298,8 @@ particular pin uses.
 ### 4. `/ilab/` — iLab classroom display
 
 A small screen in the iLab, built to be read from across the room, so it
-shows only four things:
+shows only four things (it's password-protected, like the math dashboards;
+see `server/math-gate/README.md` for signing the screen in):
 
 - **Header** (navy): clock, date, and the weather (current temperature,
   conditions, today's high/low, and rain chance when it's 20% or more).

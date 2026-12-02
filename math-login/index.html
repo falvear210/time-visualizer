@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!--
-  The password page for the math dashboards (/math/ and /math-next/).
+  The password page for the dashboards behind the password: /math/,
+  /math-next/ and /ilab/ (one shared password). The heading names whichever
+  one the visitor was headed to.
 
   nginx sends anyone without the right "sluh_math" cookie here, as
   /math-login/?next=<the page they asked for>  (server/math-gate/).
@@ -88,8 +90,8 @@
 <body>
 <main class="card">
   <img src="logomark-navy.svg" alt="St. Louis University High">
-  <h1>Math Office Dashboard</h1>
-  <p class="lede">Enter the math office password to continue.</p>
+  <h1 id="title">Math Office Dashboard</h1>
+  <p class="lede">Enter the dashboard password to continue.</p>
 
   <form id="login">
     <label for="pw">Password</label>
@@ -104,12 +106,19 @@
     // Where to go after signing in. nginx sends "?next=" + the raw path and
     // query, e.g. ?next=/math-next/?tv=1&at=..., so take everything after
     // "next=" as-is (URLSearchParams would cut it at the first "&").
-    // Only the two math folders are allowed, so this page can't be used to
-    // bounce someone to another site.
+    // Only the password-protected folders are allowed, so this page can't
+    // be used to bounce someone to another site.
     var search = location.search;
     var next = search.indexOf("?next=") === 0 ? search.slice(6) : "";
-    var allowed = /^\/(math|math-next)\//.test(next) && next.indexOf("//") === -1;
+    var allowed = /^\/(math|math-next|ilab)\//.test(next) && next.indexOf("//") === -1;
     if (!allowed) next = "/math/";
+
+    // Name the dashboard they were headed to (the math one is the default
+    // already written in the HTML).
+    if (next.indexOf("/ilab/") === 0) {
+      document.getElementById("title").textContent = "iLab Dashboard";
+      document.title = "iLab Dashboard — Sign In";
+    }
 
     // Did we just try a password, and nginx sent us back? Then it was wrong.
     // The note holds the time of the try and only counts for 15 seconds: a

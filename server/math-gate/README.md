@@ -1,7 +1,9 @@
-# Password for the math dashboards (/math/ and /math-next/)
+# Password for the dashboards (/math/, /math-next/ and /ilab/)
 
-Everything under **https://sluhtime.alvear.cl/math/** and **/math-next/**
-(pages, scripts, the teacher CSVs, the design mockups) needs a password.
+Everything under **https://sluhtime.alvear.cl/math/**, **/math-next/** and
+**/ilab/** (pages, scripts, the teacher and class CSVs, the design mockups)
+needs a password. It's one password and one cookie for all three; the files
+are called "math-gate" because it started with the math dashboards.
 
 - **People** are sent to **/math-login/**, type the password once, and the
   browser remembers it for 400 days (a cookie, `sluh_math`).
@@ -9,9 +11,13 @@ Everything under **https://sluhtime.alvear.cl/math/** and **/math-next/**
   saves the same cookie and reloads plain `/math/`. The password sits in
   `~/.sluh-math-key` on the Pi (see "Dashboard password" in
   `pi-kiosk/README.md`), not in git.
+- **The iLab screen** has to sign in once, on the screen itself: open
+  `https://sluhtime.alvear.cl/ilab/?key=PASSWORD` in its browser (or type the
+  password on the sign-in page). That lasts 400 days, as long as the browser
+  keeps its cookies (not a private/guest window). Do it again after a
+  password change or if the screen ever shows the sign-in page.
 
-Everything else on the site stays public: the main page, /mcl/, /ilab/,
-/editor/, and the shared files the dashboards also load (`data.js`,
+Everything else on the site stays public: the main page, /mcl/, /editor/, and the shared files the dashboards also load (`data.js`,
 `version.txt`, `data/*.csv`). The public /editor/ preview's teacher-room page
 reads `/math-next/math-teachers-s*.csv`, so it only works for someone who has
 signed in.
@@ -19,7 +25,7 @@ signed in.
 ## How it fits together
 
 ```
-browser ── /math/... or /math-next/...
+browser ── /math/..., /math-next/... or /ilab/...
              │  nginx (math-gate.inc): is cookie sluh_math == $math_password?
              ├─ yes ─► the page, sent no-cache
              ├─ ?key=PASSWORD ─► save the cookie, 302 back to the same path
@@ -37,8 +43,9 @@ browser ── /math/... or /math-next/...
 | `math-login/` (repo root) | shipped by `deploy.sh` like every page |
 
 The `server/nginx-office-folders.conf` block on the server must be the
-current one too: the old version had `location = /math/`, an exact match
-that wins over this gate and would leave /math/ open.
+current one too: the old version had `location = /math/` and
+`location = /ilab/`, exact matches that win over this gate and would leave
+those pages open.
 
 **Password rules:** letters, digits, `-` and `_` only. It goes into a cookie
 and (for the Pi) a URL, and nginx compares it as-is, so anything else (spaces,
@@ -66,7 +73,8 @@ the password file has to exist before the config does, or every nginx reload
 3. Save the same password on the Pi (`pi-kiosk/README.md`, "Dashboard
    password"), including the new `kiosk.sh`. Don't reboot it yet.
 4. Replace the office-folders block on the server with the current
-   `server/nginx-office-folders.conf` (it drops `location = /math/`). The
+   `server/nginx-office-folders.conf` (it drops `location = /math/` and
+   `location = /ilab/`). The
    one-liner in `server/README.md` rewrites the whole file and reloads.
 5. Copy the gate and turn it on (from this repo folder):
 
@@ -83,19 +91,21 @@ the password file has to exist before the config does, or every nginx reload
    ```
 
 6. Reboot the Pi so it signs in with its key (otherwise the TV lands on the
-   password page at its next deploy-triggered reload).
+   password page at its next deploy-triggered reload), and sign in the iLab
+   screen with its `?key=` link (above).
 7. Check:
 
    ```bash
-   for u in math/ math-next/ math-login/ math/math-office.js; do printf '%-22s %s\n' "/$u" "$(curl -s -o /dev/null -w '%{http_code}' "https://sluhtime.alvear.cl/$u")"; done
+   for u in math/ math-next/ ilab/ math-login/ math/math-office.js; do printf '%-22s %s\n' "/$u" "$(curl -s -o /dev/null -w '%{http_code}' "https://sluhtime.alvear.cl/$u")"; done
    ```
 
-   Expect `302`, `302`, `200`, `302`.
+   Expect `302`, `302`, `302`, `200`, `302`.
 
 ## Changing the password
 
 Run step 2 again, then `ssh root@server3.alvear.cl 'nginx -t && systemctl reload nginx'`,
-then update `~/.sluh-math-key` on the Pi and reboot it.
+then update `~/.sluh-math-key` on the Pi and reboot it, and sign the iLab
+screen in again.
 Everyone else just types the new one at the login page next time.
 
 ## Turning it off
@@ -105,5 +115,6 @@ ssh root@server3.alvear.cl 'rm /var/www/sluhtime.alvear.cl/conf/nginx/math-gate.
 ```
 
 Leave `math-gate.inc` and `math-password.conf` where they are (nothing loads
-them on their own). `/math/` then stops being sent no-cache; put the old
-`location = /math/` block back in office-folders.conf if that matters.
+them on their own). `/math/` and `/ilab/` then stop being sent no-cache;
+put the old `location = /math/` and `location = /ilab/` blocks back in
+office-folders.conf if that matters.

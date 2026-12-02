@@ -131,11 +131,10 @@ location = /mcl-office.html  { return 301 https://sluhtime.alvear.cl/mcl/; }
 # Never cache index.html -- the ?v= cache-busters on JS/CSS only work if the
 # HTML that references them is always fresh. A stale cached index.html that
 # references old ?v= numbers loads new JS against old DOM elements and crashes.
-# (/math/ and /math-next/ are left out: server/math-gate/ handles them, and an
-# exact `location = /math/` here would skip its password check.)
-location ~ ^/(mcl|ilab)/index\.html$ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
+# (/math/, /math-next/ and /ilab/ are left out: server/math-gate/ handles them,
+# and an exact `location = /math/` or `= /ilab/` here would skip its password check.)
+location ~ ^/mcl/index\.html$ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 location = /mcl/  { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
-location = /ilab/ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 location = /      { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 
 # data.js (the bell schedule) changes with every schedule edit: re-check it on
