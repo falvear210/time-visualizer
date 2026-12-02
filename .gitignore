@@ -9,3 +9,9 @@ __pycache__/
 data/source/math-teacher-schedule.csv
 # the teacher database: support-site data (class sizes, duties) -- local + server only
 data/source/math-teachers.json
+
+# The dashboard password (/math/, /math-next/, /ilab/) -- the backup copy
+# lives HERE, local only; deploy.sh installs it on the server. Never commit.
+.dashboard-password
+# screen-code requests waiting for approval -- server only (math-login/pair.php)
+.gate-pairings.json

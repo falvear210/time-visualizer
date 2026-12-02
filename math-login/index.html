@@ -15,8 +15,13 @@
   apart from the first, so it can say the password didn't work.
 
   The cookie is set here rather than by nginx so the password never goes
-  into a URL (browser history, server logs). The Pi kiosk is the exception:
-  it has no one to type, so it uses /math/?key=... instead (pi-kiosk/kiosk.sh).
+  into a URL (browser history, server logs).
+
+  Screens nobody can type on (the Pi TVs): this page also shows a short
+  screen code from pair.php and checks every few seconds whether someone
+  has approved it at approve.php. Once approved, pair.php hands over the
+  cookie and the page opens the dashboard. If pair.php isn't there (e.g. a
+  local static preview), the code box just stays hidden.
 -->
 <html lang="en">
 <head>
@@ -85,6 +90,19 @@
   /* "That password didn't work." -- hidden until a wrong try */
   .error { margin: 0; color: var(--accent); font-size: 0.9rem; font-weight: 600; }
   .error[hidden] { display: none; }
+
+  /* The screen code: big enough to read off a TV across the room */
+  .pair { margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px solid var(--border); }
+  .pair[hidden] { display: none; }
+  .pair p { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+  .pair-code {
+    margin: 0.3rem 0 !important;
+    color: var(--navy) !important;
+    font-size: 2.8rem !important;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    font-variant-numeric: tabular-nums;
+  }
 </style>
 </head>
 <body>
@@ -99,6 +117,13 @@
     <p class="error" id="error" role="alert" hidden>That password didn’t work. Try again.</p>
     <button type="submit">Open the dashboard</button>
   </form>
+
+  <!-- shown once pair.php hands out a code (see the script) -->
+  <section class="pair" id="pair" hidden>
+    <p>No keyboard? This screen’s code is</p>
+    <p class="pair-code" id="pair-code" aria-live="polite">····</p>
+    <p>Approve it at sluhtime.alvear.cl/math-login/approve.php and this screen opens the dashboard by itself.</p>
+  </section>
 </main>
 
 <script>
@@ -110,7 +135,9 @@
     // be used to bounce someone to another site.
     var search = location.search;
     var next = search.indexOf("?next=") === 0 ? search.slice(6) : "";
-    var allowed = /^\/(math|math-next|ilab)\//.test(next) && next.indexOf("//") === -1;
+    // (approve.php is allowed too: it sends you here to sign in first.)
+    var allowed = (/^\/(math|math-next|ilab)\//.test(next) || next === "/math-login/approve.php") &&
+      next.indexOf("//") === -1;
     if (!allowed) next = "/math/";
 
     // Name the dashboard they were headed to (the math one is the default
@@ -149,6 +176,52 @@
       try { sessionStorage.setItem(TRIED, String(Date.now())); } catch (e) { /* see above */ }
       location.replace(next);
     });
+
+    // ---- screen code (for TVs nobody can type on) -------------------------
+    // Ask pair.php for a code, show it, then check every few seconds whether
+    // it's been approved. "approved" arrives with the cookie already set, so
+    // just open the page. "expired" (an hour went by, or it was denied):
+    // start over with a fresh code. Any network/server error: try again in
+    // a minute -- the TV must keep trying on its own, forever.
+    var CHECK_EVERY_MS = 4000;
+    var RETRY_AFTER_ERROR_MS = 60000;
+
+    function post(body) {
+      return fetch("pair.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(body),
+        credentials: "same-origin",
+        cache: "no-store"
+      }).then(function (res) {
+        if (!res.ok) throw new Error("pair.php: " + res.status);
+        return res.json();
+      });
+    }
+
+    function startPairing() {
+      post({ action: "start", next: next }).then(function (data) {
+        document.getElementById("pair-code").textContent = data.code;
+        document.getElementById("pair").hidden = false;
+        setTimeout(function () { checkPairing(data.token); }, CHECK_EVERY_MS);
+      }).catch(function () {
+        // e.g. no PHP here (local preview): keep the code box hidden
+        document.getElementById("pair").hidden = true;
+        setTimeout(startPairing, RETRY_AFTER_ERROR_MS);
+      });
+    }
+
+    function checkPairing(token) {
+      post({ action: "check", token: token }).then(function (data) {
+        if (data.status === "approved") location.replace(next);
+        else if (data.status === "expired") startPairing();
+        else setTimeout(function () { checkPairing(token); }, CHECK_EVERY_MS);
+      }).catch(function () {
+        setTimeout(function () { checkPairing(token); }, RETRY_AFTER_ERROR_MS);
+      });
+    }
+
+    startPairing();
   })();
 </script>
 </body>

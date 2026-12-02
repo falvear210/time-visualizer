@@ -4,10 +4,10 @@
 #
 # $math_password comes from math-password.conf (see README.md).
 
-# 1. The kiosk link: ?key=PASSWORD. Save the cookie and load the same page
-#    again WITHOUT the key, so it doesn't sit in the address bar. Only the
-#    path is kept, not other ?options -- which is why the Pi opens plain
-#    /math/?key=... (that page then forwards to /math-next/?tv=1 itself).
+# 1. The fallback link: ?key=PASSWORD (screens normally use a screen code
+#    instead, see math-login/pair.php). Save the cookie and load the same
+#    page again WITHOUT the key, so it doesn't sit in the address bar. Only
+#    the path is kept, not other ?options.
 #    NOT HttpOnly, on purpose: the login page saves the same cookie from
 #    JavaScript, and a script can't overwrite an HttpOnly cookie -- after a
 #    password change, a browser that once used a ?key= link would be stuck.

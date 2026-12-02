@@ -107,6 +107,12 @@ path, so old bookmarks and any kiosk still on the old URL keep working on
 their own. Install `nginx-office-folders.conf` only if you want a real 301
 (better for search engines, and one less round trip for the kiosks).
 
+**Now installed by `deploy.sh`** on every deploy (with the dashboard
+password, `server/math-gate/README.md`), straight from
+`server/nginx-office-folders.conf`. The one-liner below is the older manual
+way, kept for reference; if you use it, don't add `location = /math/` or
+`location = /ilab/` back.
+
 It goes in as its own include file — the vhost ends with
 `include /var/www/sluhtime.alvear.cl/conf/nginx/*.conf;`, so there is no
 vhost to edit and `wo` updates can't clobber it. One command from your

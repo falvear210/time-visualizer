@@ -19,6 +19,15 @@
       ],
       "port": 8421,
       "autoPort": true
+    },
+    {
+      "name": "php",
+      "runtimeExecutable": "php",
+      "runtimeArgs": [
+        "-S",
+        "127.0.0.1:8498"
+      ],
+      "port": 8498
     }
   ]
 }

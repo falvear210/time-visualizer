@@ -6,18 +6,6 @@ set -euo pipefail
 
 DASHBOARD_URL="https://sluhtime.alvear.cl/math/"
 
-# The math dashboards are password-protected (server/math-gate/). Nobody is
-# at the TV to type it, so the Pi opens /math/?key=PASSWORD: the server saves
-# it as a cookie and reloads plain /math/. Doing this on every boot means a
-# changed password only needs this one file updated, never a visit to the
-# login page. The password lives in a file on the Pi, NOT in this script
-# (which is in git) -- see "Dashboard password" in README.md. With no file,
-# the TV shows the login page.
-KEY_FILE="$HOME/.sluh-math-key"
-if [ -r "$KEY_FILE" ]; then
-  DASHBOARD_URL="${DASHBOARD_URL}?key=$(tr -d '[:space:]' < "$KEY_FILE")"
-fi
-
 xset s off
 xset s noblank
 xset -dpms

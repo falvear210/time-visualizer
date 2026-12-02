@@ -138,25 +138,18 @@ from systemd was tried first and reliably failed on real hardware in testing
    sudo cp kiosk.sh /usr/local/bin/kiosk.sh
    sudo chmod +x /usr/local/bin/kiosk.sh
    ```
-5. Save the dashboard password on the Pi (see "Dashboard password" below).
-6. `sudo reboot` and confirm Chromium comes up full-screen on the dashboard
+5. `sudo reboot` and confirm Chromium comes up full-screen on the dashboard
    with no login prompt visible.
 
 ### Dashboard password
 
 `/math/` and `/math-next/` are password-protected (`server/math-gate/` in
-this repo). `kiosk.sh` reads the password from `~/.sluh-math-key` in the
-login user's home and opens `/math/?key=…`, which saves it as a cookie, so
-nobody types anything at the TV. Without that file the TV shows the password
-page. Run this on the Pi, as the login user (it asks for the password without
-showing it):
-
-```bash
-read -rsp 'Math dashboard password: ' k && printf '%s\n' "$k" > ~/.sluh-math-key && chmod 600 ~/.sluh-math-key && echo
-```
-
-Then copy the new `kiosk.sh` over (step 4) and reboot. After a password
-change, run the same command again and reboot.
+this repo), and nothing on the Pi needs to know the password. The first time
+a Pi opens the dashboard (and again after a password change) it shows the
+sign-in page with a four-letter **screen code**. Approve that code from your
+phone at <https://sluhtime.alvear.cl/math-login/approve.php> and the TV opens
+the dashboard within a few seconds, then stays signed in (400 days, renewed
+by approving again).
 
 ### `kiosk.service` (systemd + `startx`) — documented but broken in testing
 

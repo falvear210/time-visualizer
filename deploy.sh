@@ -18,6 +18,11 @@
 # running as a service on the server -- see server/editor/README.md and the
 # "live editor" steps at the top and bottom of this script.
 #
+# /math/, /math-next/ and /ilab/ are password-protected. The password is
+# .dashboard-password in this folder (git-ignored; the only backup), and the
+# "dashboard password" step below installs it and the nginx gate on every
+# deploy -- see server/math-gate/README.md.
+#
 # The site lives on its own subdomain (rather than a subfolder of
 # static.alvear.cl) so the host can run PHP for it -- see server/README.md.
 # The old static.alvear.cl/sluh-time-visualizer/ URL 301-redirects here;
@@ -89,6 +94,8 @@ rsync -avz --delete \
   --exclude "build-icons.py" \
   --exclude ".stats-data.json" \
   --exclude ".stats-key.txt" \
+  --exclude ".dashboard-password" \
+  --exclude ".gate-pairings.json" \
   ./ "$REMOTE_USER@$REMOTE_HOST:$REMOTE_PATH"
 
 echo "Deployed to $REMOTE_HOST:$REMOTE_PATH"
@@ -114,6 +121,74 @@ ssh "${SSH_OPTS[@]}" "$REMOTE_USER@$REMOTE_HOST" "
   chmod 640 .stats-key.txt
   chmod 664 .stats-data.json
 " || echo "warning: stats setup step failed -- see server/README.md"
+
+# --- dashboard password (server/math-gate/README.md) ------------------------
+# Puts /math/, /math-next/ and /ilab/ behind the password in .dashboard-password
+# (this folder, git-ignored -- it IS the backup). Every deploy re-installs the
+# password and the nginx files from this repo, so the server always matches
+# git and a password change is just: edit the file, deploy.
+#
+# Order matters: the password files go in before the nginx config that uses
+# them, and if `nginx -t` fails, every nginx file this step touched is put
+# back the way it was, so a mistake here can't take the site down or leave a
+# config that breaks the next reload. No .dashboard-password: skipped, and
+# whatever is on the server stays as it is.
+GATE_CONF_DIR="/var/www/sluhtime.alvear.cl/conf/nginx"
+GATE_STAGE="/tmp/sluhtime-gate-stage"
+if [ -f .dashboard-password ]; then
+  if ! tr -d '[:space:]' < .dashboard-password | grep -Eq '^[A-Za-z0-9_-]+$'; then
+    echo "!!! .dashboard-password may only hold letters, digits, - and _ -- password NOT installed"
+  else
+    ssh "${SSH_OPTS[@]}" "$REMOTE_USER@$REMOTE_HOST" "rm -rf '$GATE_STAGE' && mkdir -m 700 '$GATE_STAGE'" &&
+    scp -q "${SSH_OPTS[@]}" .dashboard-password "$REMOTE_USER@$REMOTE_HOST:$GATE_STAGE/dashboard-password" &&
+    scp -q "${SSH_OPTS[@]}" server/math-gate/nginx-math-gate.conf "$REMOTE_USER@$REMOTE_HOST:$GATE_STAGE/math-gate.conf" &&
+    scp -q "${SSH_OPTS[@]}" server/math-gate/math-gate.inc "$REMOTE_USER@$REMOTE_HOST:$GATE_STAGE/math-gate.inc" &&
+    scp -q "${SSH_OPTS[@]}" server/nginx-office-folders.conf "$REMOTE_USER@$REMOTE_HOST:$GATE_STAGE/office-folders.conf" &&
+    ssh "${SSH_OPTS[@]}" "$REMOTE_USER@$REMOTE_HOST" bash -s -- "$REMOTE_PATH" "$GATE_CONF_DIR" "$GATE_STAGE" <<'REMOTE' ||
+set -u
+htdocs=$1 conf=$2 stage=$3
+backup=$(mktemp -d)
+pw=$(tr -d '[:space:]' < "$stage/dashboard-password")
+
+# 1. The copy PHP reads (math-login/pair.php, approve.php). A dotfile: nginx
+#    won't serve it. www-data may read it, nobody else.
+install -m 640 -o root -g www-data "$stage/dashboard-password" "$htdocs/.dashboard-password"
+# The screen-code requests, written by PHP.
+touch "$htdocs/.gate-pairings.json"
+chown www-data:www-data "$htdocs/.gate-pairings.json"
+chmod 660 "$htdocs/.gate-pairings.json"
+
+# 2. nginx's copy and config. Remember what was there first, to undo.
+files="math-password.conf math-gate.conf math-gate.inc office-folders.conf"
+for f in $files; do
+  [ -e "$conf/$f" ] && cp -p "$conf/$f" "$backup/$f"
+done
+( umask 077; printf 'set $math_password "%s";\n' "$pw" > "$conf/math-password.conf" )
+for f in math-gate.conf math-gate.inc office-folders.conf; do
+  install -m 644 "$stage/$f" "$conf/$f"
+done
+rm -rf "$stage"
+
+# 3. Only reload if nginx accepts it; otherwise undo everything.
+if nginx -t 2>/dev/null; then
+  systemctl reload nginx
+  echo "Dashboard password on: /math/, /math-next/ and /ilab/ are protected"
+  rm -rf "$backup"
+else
+  nginx -t   # show the error
+  for f in $files; do
+    if [ -e "$backup/$f" ]; then cp -p "$backup/$f" "$conf/$f"; else rm -f "$conf/$f"; fi
+  done
+  rm -rf "$backup"
+  echo "!!! nginx rejected the dashboard password config -- put the old files back, nothing changed"
+  exit 1
+fi
+REMOTE
+    echo "warning: dashboard password step failed -- see server/math-gate/README.md"
+  fi
+else
+  echo "(no .dashboard-password here: dashboard password step skipped)"
+fi
 
 # --- live editor (server/editor/README.md) ----------------------------------
 # The save service runs as www-data, so it must own the files it rewrites
