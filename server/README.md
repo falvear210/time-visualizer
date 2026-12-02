@@ -11,6 +11,7 @@ tracker.
 | `legacy-redirect/index.html` | no-nginx-change backstop for the old directory (see comments in the file). |
 | `nginx-office-folders.conf` | 301 from the pre-folder dashboard URLs (`/math-office.html`, `/mcl-office.html`) to `/math/` and `/mcl/`. Pasted into the **sluhtime.alvear.cl** vhost. Optional — the redirect stubs still sitting at those paths do the same job in the browser. |
 | `nginx-stats.conf` | optional — belt-and-suspenders deny rule for the stats dotfiles. Usually not needed (WordOps already denies dotfiles). |
+| `nginx-campus-ips.conf` + `nginx-campus-only.conf` | campus-only access: visitors from outside SLUH's network get `off-campus.html` (403). See "[Campus-only access](#campus-only-access)". |
 
 The **stats endpoint** (`../stats.php` + `../stats.js`) *is* shipped by
 `deploy.sh`, and `deploy.sh` also does its one-time setup — see
@@ -130,8 +131,9 @@ location = /mcl-office.html  { return 301 https://sluhtime.alvear.cl/mcl/; }
 # Never cache index.html -- the ?v= cache-busters on JS/CSS only work if the
 # HTML that references them is always fresh. A stale cached index.html that
 # references old ?v= numbers loads new JS against old DOM elements and crashes.
-location ~ ^/(math|mcl|ilab)/index\.html$ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
-location = /math/ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
+# (/math/ and /math-next/ are left out: server/math-gate/ handles them, and an
+# exact `location = /math/` here would skip its password check.)
+location ~ ^/(mcl|ilab)/index\.html$ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 location = /mcl/  { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 location = /ilab/ { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
 location = /      { expires -1; add_header Cache-Control "no-cache, must-revalidate"; }
@@ -151,7 +153,8 @@ done
 EOF
 ```
 
-Expect `301`, `301`, `200`, `200`. Without the block the first two answer
+Expect `301`, `301`, `302`, `200` (`/math/` sends you to the password page
+once server/math-gate/ is installed; `200` before that). Without the block the first two answer
 `200` instead — that's the redirect stub doing the job in the browser.
 
 Note the old `static.alvear.cl/sluh-time-visualizer/math-office.html` now
@@ -206,3 +209,67 @@ curl -sI https://sluhtime.alvear.cl/.stats-key.txt     # expect 403
 
 WordOps denies dotfiles out of the box, so these should already be 403. If
 either returns 200, add `nginx-stats.conf` to the vhost (see that file).
+
+---
+
+## Campus-only access
+
+Anyone outside SLUH's network gets `off-campus.html` (a 403) instead of the
+site. Two exceptions work from anywhere: `/api/` (the phone lock-screen
+widget, which runs on cellular) and `/edit/` (already password-protected).
+Change those in the `map` in `nginx-campus-ips.conf`.
+
+It's two files because nginx only allows `geo`/`map` at the `http { }` level:
+
+| file | installed at | does |
+|---|---|---|
+| `nginx-campus-ips.conf` | `/etc/nginx/conf.d/sluhtime-campus.conf` | lists SLUH's IP ranges; decides `$sluhtime_blocked` |
+| `nginx-campus-only.conf` | `/var/www/sluhtime.alvear.cl/conf/nginx/campus-only.conf` | returns the 403 when blocked |
+
+### 1. SLUH's public IP ranges
+
+Already filled in `nginx-campus-ips.conf`: `35.130.53.16/28` (Charter,
+registered to SLUH) and `12.232.142.96/27` (AT&T, registered to SLUH's
+likely IT provider). Both come from the kiosks' `/version.txt` polls in the
+access log, looked up in ARIN. If campus ever gets a new provider or range,
+see which addresses the kiosks poll from:
+
+```bash
+ssh -i ~/.ssh/id_rsa root@server3.alvear.cl \
+  "grep 'GET /version.txt' /var/www/sluhtime.alvear.cl/logs/access.log | awk '{print \$1}' | sort | uniq -c | sort -rn | head"
+```
+
+then find the block it belongs to with
+`whois -h whois.arin.net "n > THAT.IP"` and add it to the `geo` block.
+
+### 2. Install both files
+
+From the repo root on your laptop — copies both files up, tests the config,
+and only reloads nginx if the test passes:
+
+```bash
+scp -i ~/.ssh/id_rsa server/nginx-campus-ips.conf root@server3.alvear.cl:/etc/nginx/conf.d/sluhtime-campus.conf
+scp -i ~/.ssh/id_rsa server/nginx-campus-only.conf root@server3.alvear.cl:/var/www/sluhtime.alvear.cl/conf/nginx/campus-only.conf
+ssh -i ~/.ssh/id_rsa root@server3.alvear.cl "nginx -t && systemctl reload nginx"
+```
+
+(`./deploy.sh` must have run at least once since this was added, so
+`off-campus.html` is on the server.)
+
+### 3. Check it
+
+From **off campus** (e.g. your phone on cellular, Wi-Fi off):
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://sluhtime.alvear.cl/              # 403
+curl -s -o /dev/null -w '%{http_code}\n' https://sluhtime.alvear.cl/api/period.php # 200
+```
+
+From **on campus**, the site and `/math/` load as usual. Check a kiosk after
+reloading nginx.
+
+### Undo
+
+```bash
+ssh -i ~/.ssh/id_rsa root@server3.alvear.cl "rm /var/www/sluhtime.alvear.cl/conf/nginx/campus-only.conf /etc/nginx/conf.d/sluhtime-campus.conf && nginx -t && systemctl reload nginx"
+```

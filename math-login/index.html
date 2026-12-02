@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!--
+  The password page for the math dashboards (/math/ and /math-next/).
+
+  nginx sends anyone without the right "sluh_math" cookie here, as
+  /math-login/?next=<the page they asked for>  (server/math-gate/).
+
+  This page never checks the password itself -- it can't, it's a static
+  file. It just saves what was typed as the cookie and goes back to the
+  page. nginx then compares the cookie with the real password: right, and
+  the page loads; wrong, and nginx sends the browser straight back here.
+  A sessionStorage note ("tried") is how this page tells the second visit
+  apart from the first, so it can say the password didn't work.
+
+  The cookie is set here rather than by nginx so the password never goes
+  into a URL (browser history, server logs). The Pi kiosk is the exception:
+  it has no one to type, so it uses /math/?key=... instead (pi-kiosk/kiosk.sh).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Math Office Dashboard — Sign In</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  /* SLUH palette (SLUH-THEME.md), light only, like the other kiosk pages */
+  :root {
+    --navy: #003366;
+    --accent: #005588;
+    --bg: #ffffff;
+    --panel: #f7f7f5;
+    --border: #dcdcd6;
+    --text: #003366;
+    --text-dim: #777777;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: grid;
+    place-items: center;
+    padding: 1.2rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    width: 100%;
+    max-width: 22rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.8rem 1.5rem 1.5rem;
+    text-align: center;
+  }
+  .card img { width: 3.6rem; height: auto; margin-bottom: 0.9rem; }
+  h1 { margin: 0 0 0.3rem; font-size: 1.35rem; font-weight: 400; }
+  .lede { margin: 0 0 1.2rem; color: var(--text-dim); font-size: 0.95rem; }
+  form { display: flex; flex-direction: column; gap: 0.6rem; text-align: left; }
+  label { font-size: 0.85rem; font-weight: 600; }
+  input {
+    font: inherit;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    padding: 0.6rem;
+    border: 0;
+    border-radius: 6px;
+    background: var(--navy);
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent); }
+  /* "That password didn't work." -- hidden until a wrong try */
+  .error { margin: 0; color: var(--accent); font-size: 0.9rem; font-weight: 600; }
+  .error[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main class="card">
+  <img src="logomark-navy.svg" alt="St. Louis University High">
+  <h1>Math Office Dashboard</h1>
+  <p class="lede">Enter the math office password to continue.</p>
+
+  <form id="login">
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required autofocus>
+    <p class="error" id="error" role="alert" hidden>That password didn’t work. Try again.</p>
+    <button type="submit">Open the dashboard</button>
+  </form>
+</main>
+
+<script>
+  (function () {
+    // Where to go after signing in. nginx sends "?next=" + the raw path and
+    // query, e.g. ?next=/math-next/?tv=1&at=..., so take everything after
+    // "next=" as-is (URLSearchParams would cut it at the first "&").
+    // Only the two math folders are allowed, so this page can't be used to
+    // bounce someone to another site.
+    var search = location.search;
+    var next = search.indexOf("?next=") === 0 ? search.slice(6) : "";
+    var allowed = /^\/(math|math-next)\//.test(next) && next.indexOf("//") === -1;
+    if (!allowed) next = "/math/";
+
+    // Did we just try a password, and nginx sent us back? Then it was wrong.
+    // The note holds the time of the try and only counts for 15 seconds: a
+    // RIGHT password leaves it behind too (the dashboard never clears it),
+    // and it mustn't show up as an error on some later visit.
+    // try/catch: storage can be blocked (private windows, kiosk profiles).
+    var TRIED = "sluh_math_tried";
+    try {
+      var triedAt = Number(sessionStorage.getItem(TRIED));
+      if (triedAt && Date.now() - triedAt < 15000) {
+        document.getElementById("error").hidden = false;
+      }
+      sessionStorage.removeItem(TRIED);
+    } catch (e) { /* no storage: just no error message */ }
+
+    document.getElementById("login").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var password = document.getElementById("pw").value.trim();
+      if (!password) return;
+
+      // 400 days is the longest Chrome keeps a cookie. Secure only on
+      // https, so the page can still be tried out on a local http server.
+      var cookie = "sluh_math=" + encodeURIComponent(password) +
+        "; Path=/; Max-Age=34560000; SameSite=Lax";
+      if (location.protocol === "https:") cookie += "; Secure";
+      document.cookie = cookie;
+
+      try { sessionStorage.setItem(TRIED, String(Date.now())); } catch (e) { /* see above */ }
+      location.replace(next);
+    });
+  })();
+</script>
+</body>
+</html>
