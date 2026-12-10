@@ -3012,61 +3012,14 @@
   {
     "date": "20261209",
     "weekday": "Wednesday",
-    "summary": "5 Period [GABCD]",
-    "periods": [
-      {
-        "label": "G",
-        "startMinutes": 505,
-        "endMinutes": 570
-      },
-      {
-        "label": "A",
-        "startMinutes": 575,
-        "endMinutes": 635
-      },
-      {
-        "label": "B",
-        "startMinutes": 690,
-        "endMinutes": 750,
-        "jrsrStartMinutes": 715,
-        "jrsrEndMinutes": 775
-      },
-      {
-        "label": "C",
-        "startMinutes": 780,
-        "endMinutes": 840
-      },
-      {
-        "label": "D",
-        "startMinutes": 845,
-        "endMinutes": 910
-      }
-    ],
-    "blocks": [
-      {
-        "name": "Activity Period",
-        "startMinutes": 635,
-        "endMinutes": 685
-      }
-    ]
+    "summary": "Asynchronous Day",
+    "periods": []
   },
   {
     "date": "20261210",
     "weekday": "Thursday",
-    "summary": "Extended Studium [EFGA]",
+    "summary": "Late Start-Extended Studium [GA]",
     "periods": [
-      {
-        "label": "E",
-        "startMinutes": 505,
-        "endMinutes": 570
-      },
-      {
-        "label": "F",
-        "startMinutes": 690,
-        "endMinutes": 750,
-        "jrsrStartMinutes": 715,
-        "jrsrEndMinutes": 775
-      },
       {
         "label": "G",
         "startMinutes": 780,
@@ -3075,14 +3028,14 @@
       {
         "label": "A",
         "startMinutes": 845,
-        "endMinutes": 910
+        "endMinutes": 907
       }
     ],
     "blocks": [
       {
         "name": "Studium",
-        "startMinutes": 575,
-        "endMinutes": 685
+        "startMinutes": 655,
+        "endMinutes": 775
       }
     ]
   },
