@@ -85,8 +85,8 @@ date,weekday,summary,A_start,A_end,B_start,B_end,C_start,C_end,D_start,D_end,E_s
 2026-12-09,Wednesday,Asynchronous Day,,,,,,,,,,,,,,,,,,,,
 2026-12-10,Thursday,Late Start-Extended Studium [GA],14:05,15:07,,,,,,,,,,,13:00,14:00,,,,,,Studium 10:55-12:55
 2026-12-11,Friday,5 Period [BCDEF],,,08:25,09:30,09:35,10:35,11:30,12:30,13:00,14:00,14:05,15:10,,,,D,11:55,12:55,,Activity Period 10:35-11:25
-2026-12-14,Monday,5 Period [GABCD],09:35,10:35,11:30,12:30,13:00,14:00,14:05,15:10,,,,,08:25,09:30,,B,11:55,12:55,,Activity Period 10:35-11:25
-2026-12-15,Tuesday,12:30 Dismissal [EFG],,,,,,,,,08:25,09:30,09:35,10:35,11:25,12:30,,,,,,Studium 10:35-11:25
+2026-12-14,Monday,Virtual Day [GAB],13:05,14:05,14:10,15:10,,,,,,,,,12:00,13:00,,,,,,
+2026-12-15,Tuesday,5 Period + Studium [CDEFG],,,,,08:25,09:30,09:35,10:35,11:30,12:30,13:00,14:00,14:05,15:10,,E,11:55,12:55,,Studium 10:35-11:25
 2026-12-16,Wednesday,First Semester Exams,,,,,,,,,,,,,,,,,,,,
 2026-12-17,Thursday,First Semester Exams,,,,,,,,,,,,,,,,,,,,
 2026-12-18,Friday,First Semester Exams,,,,,,,,,,,,,,,,,,,,

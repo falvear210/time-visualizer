@@ -3083,63 +3083,56 @@
   {
     "date": "20261214",
     "weekday": "Monday",
-    "summary": "5 Period [GABCD]",
+    "summary": "Virtual Day [GAB]",
     "periods": [
       {
         "label": "G",
-        "startMinutes": 505,
-        "endMinutes": 570
+        "startMinutes": 720,
+        "endMinutes": 780
       },
       {
         "label": "A",
-        "startMinutes": 575,
-        "endMinutes": 635
+        "startMinutes": 785,
+        "endMinutes": 845
       },
       {
         "label": "B",
-        "startMinutes": 690,
-        "endMinutes": 750,
-        "jrsrStartMinutes": 715,
-        "jrsrEndMinutes": 775
-      },
-      {
-        "label": "C",
-        "startMinutes": 780,
-        "endMinutes": 840
-      },
-      {
-        "label": "D",
-        "startMinutes": 845,
+        "startMinutes": 850,
         "endMinutes": 910
-      }
-    ],
-    "blocks": [
-      {
-        "name": "Activity Period",
-        "startMinutes": 635,
-        "endMinutes": 685
       }
     ]
   },
   {
     "date": "20261215",
     "weekday": "Tuesday",
-    "summary": "12:30 Dismissal [EFG]",
+    "summary": "5 Period + Studium [CDEFG]",
     "periods": [
       {
-        "label": "E",
+        "label": "C",
         "startMinutes": 505,
         "endMinutes": 570
       },
       {
-        "label": "F",
+        "label": "D",
         "startMinutes": 575,
         "endMinutes": 635
       },
       {
+        "label": "E",
+        "startMinutes": 690,
+        "endMinutes": 750,
+        "jrsrStartMinutes": 715,
+        "jrsrEndMinutes": 775
+      },
+      {
+        "label": "F",
+        "startMinutes": 780,
+        "endMinutes": 840
+      },
+      {
         "label": "G",
-        "startMinutes": 685,
-        "endMinutes": 750
+        "startMinutes": 845,
+        "endMinutes": 910
       }
     ],
     "blocks": [
