@@ -20,6 +20,25 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="ilab.css?v=6">
+<!--
+  Fireplace days: on the days set in ../math-next/fireplace.txt, if "ilab" is
+  listed under its screens, this screen shows a looping fireplace video
+  (../math-next/fireplace.html) instead of the dashboard. Add ?stay to the
+  address to see the dashboard anyway. It checks on load and every 10
+  minutes, so a screen left on overnight switches when the first fireplace
+  day starts.
+-->
+<script src="../math-next/fireplace-config.js?v=3"></script>
+<script>
+  if (!/[?&]stay\b/.test(location.search)) {
+    const switchToFireplaceIfItsTime = async () => {
+      const config = await loadFireplaceConfig();
+      if (isFireplaceDayFor(config, "ilab")) location.replace("../math-next/fireplace.html?screen=ilab");
+    };
+    switchToFireplaceIfItsTime();
+    setInterval(switchToFireplaceIfItsTime, 10 * 60 * 1000);
+  }
+</script>
 </head>
 <body>
 <div class="il-dashboard">

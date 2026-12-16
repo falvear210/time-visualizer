@@ -1,0 +1,25 @@
+# The fireplace for the iLab screen and the math office TV (math-next/fireplace.html).
+#
+# On days from "from" to "until" (both included), the screens listed under
+# "screens" show this video full screen, muted and looping, instead of their
+# dashboard. Outside those days they show the dashboard as usual.
+#
+# screens: any of
+#   ilab   the iLab screen (/ilab/)
+#   math   the math office TV (/math-next/?tv=1)
+# separated by commas, e.g. "ilab, math". Leave it empty to turn the
+# fireplace off everywhere.
+#
+# To change the video: paste a new YouTube link (or a link to an .mp4/.webm
+# file) after "video:" and deploy. The screens pick it up within a minute.
+# A "t=" in a YouTube link sets where it starts (and loops back to): t=300 or
+# t=5m skips the first 5 minutes. This one opens with title cards and a fire
+# being lit, so it starts at 5 minutes.
+# To end the fireplace early: set "until" to yesterday and deploy.
+#
+# Lines starting with # are ignored.
+
+video: https://www.youtube.com/watch?v=UraL4IEcu-o&t=300
+screens: ilab, math
+from:  2026-12-16
+until: 2027-01-01

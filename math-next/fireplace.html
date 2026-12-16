@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<!--
+  The fireplace: one video, full screen, muted, looping. Shown on no-class
+  days on the iLab screen and/or the math office TV, instead of their
+  dashboards.
+
+  WHAT it plays, on WHICH screens and on WHICH days all come from
+  fireplace.txt (next to this file). Edit that and deploy; the screens notice
+  within a minute.
+
+  How a screen gets here: on a fireplace day, its dashboard forwards to
+    fireplace.html?screen=ilab   (from /ilab/)
+    fireplace.html?tv=1          (from /math-next/?tv=1, the math office TV)
+  When the days are over (or the screen is taken off the list), this page
+  sends it back to its dashboard on its own.
+
+  For previewing on a laptop:
+    fireplace.html                     plays the video from fireplace.txt
+    fireplace.html?video=<link or ID>  tries another video without editing anything
+    fireplace.html?info                also shows the screen's size, to check a display
+  (Without ?screen= or ?tv=1 the page never sends you anywhere.)
+
+  Written to work on old browsers too (the iLab screen is an old iMac).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fireplace</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    cursor: none; /* no mouse pointer sitting on top of the fire */
+  }
+
+  /* The screen: a black box exactly the size of the window. Anything the
+     video puts outside it is cut off. */
+  #screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* The video itself. Its size and position are set by fitVideoToScreen()
+     below, so it covers the whole screen whatever its shape. */
+  #player, #screen video {
+    position: absolute;
+    border: 0;
+    pointer-events: none; /* nothing to click: it's a display */
+  }
+
+  /* Shown only if the video can't play (bad link, embedding turned off,
+     no network). Small and dim, so it reads as a status, not an alarm. */
+  #message {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 32px;
+    text-align: center;
+    color: #777777;
+    font: 18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  /* ?info: the screen's size, top left, for checking a display. */
+  #info {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #ffffff;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+</style>
+</head>
+<body>
+<div id="screen"><div id="player"></div></div>
+<div id="message" hidden></div>
+<div id="info" hidden></div>
+
+<script src="fireplace-config.js?v=3"></script>
+<script>
+  // ---- settings ----
+
+  const CHECK_EVERY_MS = 60 * 1000;     // how often to re-read fireplace.txt and version.txt
+  const VERSION_URL = "../version.txt"; // bumped by deploy.sh on every deploy
+
+  // How much bigger than the screen to draw the video. A little extra pushes
+  // the edges -- where YouTube puts its title, logo and "watch on YouTube"
+  // link -- off-screen. 1 = no zoom; 1.2 = 20% bigger.
+  const ZOOM = 1.2;
+
+  // The video's shape (width / height). Almost every YouTube video is 16:9.
+  const VIDEO_ASPECT = 16 / 9;
+
+  // ---- which screen is this? ----
+
+  const params = new URLSearchParams(location.search);
+  // "ilab", "math", or "" when someone opens the page by hand.
+  let SCREEN = params.get("screen") || "";
+  if (!SCREEN && /[?&]tv=1\b/.test(location.search)) SCREEN = "math";
+
+  // ?video=... in the address overrides fireplace.txt (handy for trying a
+  // video on a laptop before putting it on the screens).
+  const videoOverride = params.get("video");
+
+  const messageEl = document.getElementById("message");
+  function showMessage(text) {
+    messageEl.textContent = text;
+    messageEl.hidden = false;
+  }
+
+  // ---- making the video cover the screen ----
+
+  // Like "background-size: cover" for the video: make it big enough that it
+  // covers the whole screen with no black bars, then center it. On a 16:9
+  // screen the video just fills it. On a squarer screen (an older iMac is
+  // 16:10) the video grows until it's tall enough, and the sides get
+  // trimmed instead of black bars appearing at the top and bottom.
+  function fitVideoToScreen() {
+    const video = document.getElementById("player") || document.querySelector("#screen video");
+    if (!video) return;
+
+    const screenWidth = window.innerWidth;
+    const screenHeight = window.innerHeight;
+
+    // Start as wide as the screen; if that's too short, go by the height.
+    let width = screenWidth;
+    let height = width / VIDEO_ASPECT;
+    if (height < screenHeight) {
+      height = screenHeight;
+      width = height * VIDEO_ASPECT;
+    }
+
+    // Then the extra zoom, to push YouTube's edges off-screen.
+    width *= ZOOM;
+    height *= ZOOM;
+
+    video.style.width = `${Math.round(width)}px`;
+    video.style.height = `${Math.round(height)}px`;
+    video.style.left = `${Math.round((screenWidth - width) / 2)}px`;
+    video.style.top = `${Math.round((screenHeight - height) / 2)}px`;
+  }
+  window.addEventListener("resize", fitVideoToScreen);
+
+  // ---- ?info: what does this screen look like to the browser? ----
+
+  function showInfo() {
+    const info = document.getElementById("info");
+    const ratio = window.devicePixelRatio || 1;
+    const lines = [
+      `Window: ${window.innerWidth} × ${window.innerHeight}`,
+      `Screen: ${screen.width} × ${screen.height} (×${ratio} = ${Math.round(screen.width * ratio)} × ${Math.round(screen.height * ratio)} pixels)`,
+      `Screen setting: ${SCREEN || "none (opened by hand)"}`,
+      navigator.userAgent,
+    ];
+    info.innerHTML = lines.map((line) => `<div>${line}</div>`).join("");
+    info.hidden = false;
+  }
+  if (params.has("info")) {
+    showInfo();
+    window.addEventListener("resize", showInfo);
+  }
+
+  // ---- playing the video ----
+
+  // A YouTube video, through YouTube's IFrame Player API. The API (rather than
+  // a plain <iframe>) lets us restart the video ourselves when it ends -- more
+  // reliable than YouTube's own loop setting -- and notice playback errors.
+  function playYouTube(videoId, startSeconds) {
+    // YouTube calls this global function once its API script has loaded.
+    window.onYouTubeIframeAPIReady = function () {
+      new YT.Player("player", {
+        videoId: videoId,
+        // youtube-nocookie: YouTube's privacy-enhanced embed (no tracking
+        // cookies until the video plays). It does NOT block ads.
+        host: "https://www.youtube-nocookie.com",
+        playerVars: {
+          autoplay: 1,
+          mute: 1,            // browsers only autoplay muted video
+          controls: 0,        // no play bar
+          disablekb: 1,       // ignore the keyboard
+          fs: 0,              // no fullscreen button
+          iv_load_policy: 3,  // no annotations
+          rel: 0,             // "more videos" at the end only from the same channel
+          playsinline: 1,
+          start: startSeconds, // skip the video's intro (from "t=" in the link)
+          // No "loop" setting here: YouTube's own loop would restart at 0:00,
+          // replaying the intro. onStateChange below loops to startSeconds.
+        },
+        events: {
+          onReady: (event) => {
+            fitVideoToScreen(); // the <div> is now an <iframe>: size it
+            event.target.mute();
+            event.target.playVideo();
+          },
+          // When the video ends, jump back to the start: this is the loop.
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.ENDED) {
+              event.target.seekTo(startSeconds);
+              event.target.playVideo();
+            }
+          },
+          // Error codes: 2 bad ID, 5 player problem, 100 removed or private,
+          // 101/150 the owner doesn't allow embedding.
+          onError: (event) => {
+            showMessage(`This video can't play here (YouTube error ${event.data}). Try another link in fireplace.txt.`);
+          },
+        },
+      });
+      fitVideoToScreen();
+    };
+
+    const apiScript = document.createElement("script");
+    apiScript.src = "https://www.youtube.com/iframe_api";
+    apiScript.onerror = () => showMessage("Couldn't reach YouTube. Retrying in a minute…");
+    document.head.appendChild(apiScript);
+  }
+
+  // A plain video file (.mp4/.webm): no YouTube involved, so no ads ever.
+  function playFile(url) {
+    const video = document.createElement("video");
+    video.src = url;
+    video.muted = true;
+    video.autoplay = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.addEventListener("error", () => showMessage("This video file can't play. Check the link in fireplace.txt."));
+    const placeholder = document.getElementById("player");
+    placeholder.parentNode.replaceChild(video, placeholder);
+    fitVideoToScreen();
+  }
+
+  function play(link) {
+    const source = parseVideoSource(link);
+    if (!source) {
+      showMessage("No video set. Put a YouTube link after \"video:\" in fireplace.txt.");
+    } else if (source.kind === "youtube") {
+      playYouTube(source.id, source.start);
+    } else {
+      playFile(source.url);
+    }
+  }
+
+  // ---- watching for changes (the screens run unattended) ----
+
+  async function fetchVersion() {
+    try {
+      const res = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: "no-store" });
+      return res.ok ? (await res.text()).trim() : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Back to this screen's own dashboard (only when we know which screen it is).
+  function goBackToDashboard() {
+    const dashboard = FIREPLACE_DASHBOARDS[SCREEN];
+    if (dashboard) location.replace(dashboard);
+  }
+
+  // Every minute:
+  //   - a new deploy (version.txt changed) or a new video in fireplace.txt
+  //     -> reload, which starts the new video
+  //   - on a screen, once it shouldn't show the fireplace any more (the days
+  //     are over, or it was taken off "screens") -> back to its dashboard
+  function watchForChanges(startConfig, startVersion) {
+    setInterval(async () => {
+      const config = await loadFireplaceConfig();
+      if (!config) return; // network hiccup: keep the fire going, try again later
+
+      if (SCREEN && !isFireplaceDayFor(config, SCREEN)) {
+        goBackToDashboard();
+        return;
+      }
+
+      const version = await fetchVersion();
+      const videoChanged = !videoOverride && config.video !== startConfig.video;
+      const deployed = startVersion && version && version !== startVersion;
+      if (videoChanged || deployed) location.reload();
+    }, CHECK_EVERY_MS);
+  }
+
+  // ---- start ----
+
+  (async function start() {
+    const config = (await loadFireplaceConfig()) || { video: "", screens: "", from: "", until: "" };
+    const startVersion = await fetchVersion();
+
+    // On a screen that shouldn't be showing the fireplace today, go back.
+    if (SCREEN && !videoOverride && !isFireplaceDayFor(config, SCREEN)) {
+      goBackToDashboard();
+      return;
+    }
+
+    play(videoOverride || config.video);
+    watchForChanges(config, startVersion);
+  })();
+</script>
+</body>
+</html>

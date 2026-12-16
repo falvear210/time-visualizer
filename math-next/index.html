@@ -31,6 +31,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="math-office.css?v=11">
+<!--
+  Fireplace days: on the days set in fireplace.txt, if "math" is listed under
+  its screens, the TV (?tv=1) shows a looping fireplace video
+  (fireplace.html) instead of this dashboard. People opening the dashboard on
+  their own computers (no ?tv=1) aren't affected. It checks on load and every
+  10 minutes, so a TV left on overnight switches when the first fireplace day
+  starts.
+-->
+<script src="fireplace-config.js?v=3"></script>
+<script>
+  if (/[?&]tv=1\b/.test(location.search)) {
+    const switchToFireplaceIfItsTime = async () => {
+      const config = await loadFireplaceConfig();
+      if (isFireplaceDayFor(config, "math")) location.replace("fireplace.html?tv=1");
+    };
+    switchToFireplaceIfItsTime();
+    setInterval(switchToFireplaceIfItsTime, 10 * 60 * 1000);
+  }
+</script>
 </head>
 <body>
 <div class="mo-stage" id="mo-stage">
