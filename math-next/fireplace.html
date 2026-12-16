@@ -18,6 +18,8 @@
     fireplace.html                     plays the video from fireplace.txt
     fireplace.html?video=<link or ID>  tries another video without editing anything
     fireplace.html?info                also shows the screen's size, to check a display
+    fireplace.html?screen=ilab&time=18:00   pretends it's 6 p.m. (the iLab goes black
+                                       outside 7:30 a.m.-5 p.m.; see ../ilab/screen-hours.js)
   (Without ?screen= or ?tv=1 the page never sends you anywhere.)
 
   Written to work on old browsers too (the iLab screen is an old iMac).
@@ -89,6 +91,7 @@
 <div id="info" hidden></div>
 
 <script src="fireplace-config.js?v=3"></script>
+<script src="../ilab/screen-hours.js?v=1"></script>
 <script>
   // ---- settings ----
 
@@ -174,6 +177,14 @@
 
   // ---- playing the video ----
 
+  // The playing video, once it exists: the YouTube player, or the <video>
+  // element for a file. Kept so the iLab's night hours can pause it.
+  let youTubePlayer = null;
+  let videoFileElement = null;
+
+  // True while the iLab screen is black for the night (see "night hours" below).
+  let screenAsleep = false;
+
   // A YouTube video, through YouTube's IFrame Player API. The API (rather than
   // a plain <iframe>) lets us restart the video ourselves when it ends -- more
   // reliable than YouTube's own loop setting -- and notice playback errors.
@@ -200,13 +211,16 @@
         },
         events: {
           onReady: (event) => {
+            youTubePlayer = event.target;
             fitVideoToScreen(); // the <div> is now an <iframe>: size it
             event.target.mute();
-            event.target.playVideo();
+            // Started during the iLab's night hours: stay paused until morning.
+            if (screenAsleep) event.target.pauseVideo();
+            else event.target.playVideo();
           },
           // When the video ends, jump back to the start: this is the loop.
           onStateChange: (event) => {
-            if (event.data === YT.PlayerState.ENDED) {
+            if (event.data === YT.PlayerState.ENDED && !screenAsleep) {
               event.target.seekTo(startSeconds);
               event.target.playVideo();
             }
@@ -232,10 +246,11 @@
     const video = document.createElement("video");
     video.src = url;
     video.muted = true;
-    video.autoplay = true;
+    video.autoplay = !screenAsleep; // at night on the iLab, wait for morning
     video.loop = true;
     video.playsInline = true;
     video.addEventListener("error", () => showMessage("This video file can't play. Check the link in fireplace.txt."));
+    videoFileElement = video;
     const placeholder = document.getElementById("player");
     placeholder.parentNode.replaceChild(video, placeholder);
     fitVideoToScreen();
@@ -250,6 +265,28 @@
     } else {
       playFile(source.url);
     }
+  }
+
+  // ---- night hours (iLab only) ----
+
+  // On the iLab, the screen goes black outside its on-hours (7:30 a.m. to
+  // 5 p.m., set in ../ilab/screen-hours.js), and the video pauses so the
+  // old iMac isn't playing it all night. The math office TV doesn't need
+  // this: it turns itself off at 5 p.m. (pi-kiosk/kiosk-tv.cron).
+  function pauseForTheNight() {
+    screenAsleep = true;
+    if (youTubePlayer) youTubePlayer.pauseVideo();
+    if (videoFileElement) videoFileElement.pause();
+  }
+
+  function playForTheDay() {
+    screenAsleep = false;
+    if (youTubePlayer) youTubePlayer.playVideo();
+    if (videoFileElement) videoFileElement.play();
+  }
+
+  if (SCREEN === "ilab") {
+    startScreenHours({ onSleep: pauseForTheNight, onWake: playForTheDay });
   }
 
   // ---- watching for changes (the screens run unattended) ----
