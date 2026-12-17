@@ -181,6 +181,7 @@
   // element for a file. Kept so the iLab's night hours can pause it.
   let youTubePlayer = null;
   let videoFileElement = null;
+  let youTubeStartSeconds = 0; // where the loop restarts (the "t=" in the link)
 
   // True while the iLab screen is black for the night (see "night hours" below).
   let screenAsleep = false;
@@ -189,6 +190,7 @@
   // a plain <iframe>) lets us restart the video ourselves when it ends -- more
   // reliable than YouTube's own loop setting -- and notice playback errors.
   function playYouTube(videoId, startSeconds) {
+    youTubeStartSeconds = startSeconds;
     // YouTube calls this global function once its API script has loaded.
     window.onYouTubeIframeAPIReady = function () {
       new YT.Player("player", {
@@ -237,7 +239,8 @@
 
     const apiScript = document.createElement("script");
     apiScript.src = "https://www.youtube.com/iframe_api";
-    apiScript.onerror = () => showMessage("Couldn't reach YouTube. Retrying in a minute…");
+    // (The watchdog below reloads the page if the player never shows up.)
+    apiScript.onerror = () => showMessage("Couldn't reach YouTube. Retrying in a few minutes…");
     document.head.appendChild(apiScript);
   }
 
@@ -287,6 +290,65 @@
 
   if (SCREEN === "ilab") {
     startScreenHours({ onSleep: pauseForTheNight, onWake: playForTheDay });
+  }
+
+  // ---- watchdog: keep the fire going ----
+
+  // Nobody is around to press play on a wall screen, and a video can stop
+  // for many reasons: the browser pausing it while the TV's screen is off,
+  // a network hiccup, an ad, or the restart at the end of the video not
+  // taking. So every 30 seconds:
+  //   - if the video isn't playing, press play (or restart it if it ended);
+  //   - if it STILL hasn't moved after several checks in a row (or the
+  //     player never loaded at all), reload the whole page, which starts
+  //     everything fresh.
+  // Not while the iLab screen is black for the night: then it's paused on
+  // purpose.
+  const WATCHDOG_EVERY_MS = 30 * 1000;
+  const STUCK_CHECKS_BEFORE_RELOAD = 6; // 6 checks x 30 s = 3 minutes
+
+  let lastVideoTime = -1; // where the video was at the previous check
+  let stuckChecks = 0;    // checks in a row where it hadn't moved
+
+  // Where the video is now, in seconds (null if there's no video yet).
+  function currentVideoTime() {
+    if (youTubePlayer && youTubePlayer.getCurrentTime) return youTubePlayer.getCurrentTime();
+    if (videoFileElement) return videoFileElement.currentTime;
+    return null;
+  }
+
+  // Presses play, the right way for whichever kind of video this is.
+  function nudgeVideo() {
+    if (youTubePlayer && youTubePlayer.getPlayerState) {
+      const state = youTubePlayer.getPlayerState();
+      if (state === YT.PlayerState.ENDED) {
+        youTubePlayer.seekTo(youTubeStartSeconds);
+        youTubePlayer.playVideo();
+      } else if (state !== YT.PlayerState.PLAYING) {
+        youTubePlayer.mute(); // muted is what lets it play without a click
+        youTubePlayer.playVideo();
+      }
+    } else if (videoFileElement && videoFileElement.paused) {
+      videoFileElement.play();
+    }
+  }
+
+  function watchdog() {
+    if (screenAsleep) {
+      stuckChecks = 0;
+      return;
+    }
+
+    nudgeVideo();
+
+    // Has the video moved since the last check? (No video at all counts
+    // as "not moving" too: the player never loaded.)
+    const time = currentVideoTime();
+    if (time === null || time === lastVideoTime) stuckChecks++;
+    else stuckChecks = 0;
+    lastVideoTime = time;
+
+    if (stuckChecks >= STUCK_CHECKS_BEFORE_RELOAD) location.reload();
   }
 
   // ---- watching for changes (the screens run unattended) ----
@@ -341,6 +403,7 @@
     }
 
     play(videoOverride || config.video);
+    setInterval(watchdog, WATCHDOG_EVERY_MS);
     watchForChanges(config, startVersion);
   })();
 </script>
